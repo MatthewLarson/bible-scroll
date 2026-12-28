@@ -23,7 +23,7 @@ The group also takes historical and philosophical works of other peoples (Marcus
 translation of them is the Conversational English Translation (canon `style: "conversational"`): free and idiomatic, the way Americans talk today, keeping every thought (Matt, 2026-11-03;
 model: `translation-examples/Meditations/Book-1/`). Prefer a free English translation as the base: it is imported
 into `texts/en/<id>.json` and offered as an alternate, Matt's local model drafts the wording
-(`agent-translator-local.md`), and Claude writes all notes, topics and links.
+(`agent-translator-local.md`), and Claude writes all notes, topics and links. A light Claude model (`translation-reviewer`, `agent-checker-local.md`) checks each local draft before Claude's pass.
 
 # Every book outside the 66 needs
 - A works.json entry with `"book": "<id>"`, and book.json `canon` (validated by the build): who accepts it,

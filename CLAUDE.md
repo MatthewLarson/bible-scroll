@@ -45,6 +45,8 @@ There is no database. Everything is a folder of JSON documents. Read `bible/PLAN
   but keeps every thought (Matt, 2026-11-03; model in `translation-examples/Meditations/Book-1/`). Prefer a free
   English translation as the base, imported into `texts/en/` as an alternate; Matt's local model drafts the wording
   only (`tools/agent-translator-local.md`), and Claude writes every note, topic and link.
+  A light Claude model (`translation-reviewer`, `/review-translation`, `tools/agent-checker-local.md`) checks each local
+  draft against the base before Claude's pass (Matt, 2026-11-03); the hostile review still follows.
   Sensitive passages (Matt, 2026-11-03; this group only): the standard is roughly PG-13. Content a PG-13 film would show or
   imply (battle deaths, executions stated plainly, adultery or rape mentioned without detail, rough language) stays in the
   open text. Content past that (graphic or lingering gore and torture, explicit sexual description, crude detail dwelt on)

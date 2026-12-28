@@ -1,5 +1,6 @@
 # Brief: write a writing of another people or religion (or one part of it)
 
+
 You are writing study content for a writing that is neither Jewish nor Christian (works.json tier `world`, catalog
 group "Other peoples and religions": the sacred writings of other religions and the historical and philosophical
 works of other peoples, such as Atrahasis or Marcus Aurelius's Meditations), for the same study website as the 66 books. Follow `tools/agent-writer.md`
@@ -79,6 +80,9 @@ Two routes, set in the book's brief:
      its licence is checked in something opened; never import a copyrighted translation.
    - **Local draft.** Matt's local model writes plain.txt for each part from the base, following
      `tools/agent-translator-local.md`, and nothing else. `node tools/base-lines.js <id> <chapter>` prints the base.
+   - **Light check.** The `translation-reviewer` agent (`/review-translation <id> <a>-<b>`, brief
+     `tools/agent-checker-local.md`) checks the draft against the base and writes
+     `.scratch/<id>-<a>-<b>/translation-check.md`. Read it with local-questions.md, and fix or answer every finding.
    - **Claude's pass (you).** The local model is trusted with the wording only. You do everything else, and do not
      take any fact from its draft: read `.scratch/<id>-<a>-<b>/local-questions.md` first; check every verse against
      the base and, where `texts/orig` has it, the original (Greek, Latin...); fix any verse that drops, adds or bends

@@ -23,7 +23,8 @@ generated from those files by the build; never edit it.
 ## Writings of other peoples and religions with a free English base (Matt, 2026-11-03)
 For a `world` book on the English-base route (`tools/agent-writer-world.md`), the Write stage has two steps: Matt's
 local model drafts each part's plain.txt from the public-domain English (`tools/agent-translator-local.md`, wording
-only), then one `book-writer` per part does Claude's pass: checks and fixes the draft and writes all the notes,
+only), a `translation-reviewer` (light Claude, `/review-translation`, `tools/agent-checker-local.md`) checks each draft against
+the base, then one `book-writer` per part does Claude's pass: checks and fixes the draft and writes all the notes,
 topics, links, variants and pages. The local model never writes study content. Hostile review, fixes and the rest
 follow as for any book. Before the local draft, the plan imports every free English translation into
 `texts/en/<id>.json` so the site offers them as alternates.
@@ -43,7 +44,7 @@ lasting decisions at the end of the book's brief ("Lead decisions"), the way `to
 ## Agents and briefs
 The agent definitions in `.claude/agents/` are thin; the real rules are the briefs in `bible/tools/`
 (`agent-writer.md`, `agent-reviewer.md`, `agent-writer-works.md`, `agent-reviewer-works.md`, `agent-atlas.md`,
-`agent-traditions.md`, `agent-audience.md`, `brief-nt.md`, `brief-<id>.md`). Change a rule in the brief, not in
+`agent-traditions.md`, `agent-audience.md`, `agent-translator-local.md`, `agent-checker-local.md`, `brief-nt.md`, `brief-<id>.md`). Change a rule in the brief, not in
 an agent prompt, so every future agent gets it.
 
 ## When agents get cut off

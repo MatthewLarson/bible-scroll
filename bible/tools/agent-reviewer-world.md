@@ -12,7 +12,8 @@ Matt's decision on the viewpoint) and the book's brief `tools/brief-<id>.md`.
    translation. For a book with a local draft, check each verse against the base (`node tools/base-lines.js <id>
    <chapter>`) and the original where `texts/orig` has it, and treat every fact in notes as unchecked until you find
    it in a source opened in this session: the local model was told to add none, so any fact that came from it is a
-   finding. Check that each alternate English text in `texts/en/<id>.json` has its licence stated in `about`.
+   finding. If `.scratch/<id>-<part>/translation-check.md` exists (the light check, `tools/agent-checker-local.md`), confirm
+   each of its findings was fixed or answered; it does not replace your verse-by-verse check. Check that each alternate English text in `texts/en/<id>.json` has its licence stated in `about`.
 1. Translation (original-language route): every verse against the Akkadian in `texts/orig/<id>.json` `akk` and the word glosses in
    `texts/src/<id>.score.json` (`python tools/akk-literal.py <id> <chapter>`). Look for: words the Akkadian does not
    have; gaps filled from imagination or from a modern translation; restorations translated as certain when SEAL marks
