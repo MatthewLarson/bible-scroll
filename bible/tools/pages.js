@@ -1,4 +1,4 @@
-/* One HTML file per page of the public site (Rut.html, Rut/3.html, topic/hesed.html), so a search engine, a link preview or a
+/* One HTML file per page of the public site (Rut/index.html, Rut/3/index.html, topic/hesed/index.html; Render does not find Rut/3.html for /Rut/3), so a search engine, a link preview or a
    reader without JavaScript gets the page's own title, description and text. The text sits in #leaf, hidden, until the app
    draws the page; <noscript> shows it when there is no JavaScript. An address without a file (/Rut/3/9) still gets index.html. */
 const fs = require('fs'), path = require('path'), HEAD = require('./head.js');
@@ -49,10 +49,10 @@ function pages(d){
 function writePages(dir, page, list){
   const want = new Set(['index.html']), SLOT = '<div class="leaf" id="leaf"></div>', keep = new Set(['data', 'img', 'tiles']);
   if(!page.includes(SLOT) || !page.includes('<!--HEAD_END-->')) throw new Error('app/shell.html has lost #leaf or its <!--HEAD_END--> mark');
-  for(const p of list){ const f = p.path.slice(1) + '.html'; want.add(f); fs.mkdirSync(path.dirname(path.join(dir, f)), {recursive:true});
+  for(const p of list){ const f = p.path.slice(1) + '/index.html'; want.add(f); fs.mkdirSync(path.dirname(path.join(dir, f)), {recursive:true});
     fs.writeFileSync(path.join(dir, f), withHead(page, p).replace('<!--HEAD_END-->', () => '<noscript><style>.stage,.foot{display:none!important} .article{display:block!important}</style></noscript>')
       .replace(SLOT, () => `<div class="leaf" id="leaf">${p.html}</div>`)); }
   (function prune(rel){ for(const f of fs.readdirSync(path.join(dir, rel), {withFileTypes:true})){ const r = rel ? `${rel}/${f.name}` : f.name;
-    if(f.isDirectory()){ if(rel || !keep.has(f.name)) prune(r); } else if(r.endsWith('.html') && !want.has(r)) fs.unlinkSync(path.join(dir, r)); } })('');
+    if(f.isDirectory()){ if(rel || !keep.has(f.name)){ prune(r); if(!fs.readdirSync(path.join(dir, r)).length) fs.rmdirSync(path.join(dir, r)); } } else if(r.endsWith('.html') && !want.has(r)) fs.unlinkSync(path.join(dir, r)); } })('');
 }
 module.exports = {pages, writePages, withHead};
