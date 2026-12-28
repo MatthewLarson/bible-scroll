@@ -19,6 +19,11 @@ borrowing theory given with the believing answers, spiritual readings labeled, f
 someone in the Bible weighed in `canon.matches`; never arguing against the LORD being God or Jesus his Son. The
 canon block adds `christian_view` and `matches`, and `cited_in` may use kind `parallel`. Rules:
 `bible/tools/agent-writer-world.md`, `agent-reviewer-world.md`.
+The group also takes historical and philosophical works of other peoples (Marcus Aurelius's Meditations). The site's
+translation of them is the Conversational English Translation (canon `style: "conversational"`): free and idiomatic, the way Americans talk today, keeping every thought (Matt, 2026-11-03;
+model: `translation-examples/Meditations/Book-1/`). Prefer a free English translation as the base: it is imported
+into `texts/en/<id>.json` and offered as an alternate, Matt's local model drafts the wording
+(`agent-translator-local.md`), and Claude writes all notes, topics and links. A light Claude model (`translation-reviewer`, `agent-checker-local.md`) checks each local draft before Claude's pass.
 
 # Every book outside the 66 needs
 - A works.json entry with `"book": "<id>"`, and book.json `canon` (validated by the build): who accepts it,
@@ -26,12 +31,6 @@ canon block adds `christian_view` and `matches`, and `cited_in` may use kind `pa
   a reliability analysis labeled as an AI analysis that does not rank churches, and how to read it.
 - Its own texts file with an `about` block (`tools/works-texts.py`); the site offers exactly the texts listed.
 - Writers follow `bible/tools/agent-writer-works.md`, reviewers `agent-reviewer-works.md`.
-
-# How non-scriptural works are translated (Matt's decision, 2026-11-03)
-Tiers `other`, `early`, `lost` and `world` are drafted by a local model that Matt runs, then checked by the light
-`translation-reviewer` agent, finished by `book-writer` and hostile-reviewed as usual. The 66 and tiers `dc`, `orth`,
-`eth` do not use it. Rules: `bible/tools/agent-translation-local.md`. Do not publish a machine-drafted translation
-until Matt says how its origin is shown on the site.
 
 # Citing any writing outside the 66
 - Use the name in `content/works.json` (add the work first, with name, tier and aka). The site marks each mention

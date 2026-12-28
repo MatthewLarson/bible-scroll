@@ -2,13 +2,22 @@
    Finds "Isaiah 44:6", "Psalm 89:27, 37", "Ezekiel 2:8–3:3", "Daniel 7", "1 Kings 6:20" and bare "13:18".
    A bare chapter:verse belongs to the context book (the book being read), unless it continues a list that
    began with another book in the same sentence part ("Isaiah 13:10; 34:4"), or follows a capitalized word
-   that is not a book ("Barnabas 15:9"). A book name after a number that is not part of it ("4 Ezra 8:3")
+   that is not a book ("Hermas 15:9"). A book name after a number that is not part of it ("4 Ezra 8:3")
    is a work outside the 66, not a reference. In a plain reference list (listMode), every bare item is the context book.
    Needs the catalog's books: [{id, name, vc:[verses per chapter]}]. */
 (function(root){
-const ALIASES = {Psa:['Psalm','Psalms'], Sng:['Song of Solomon','Song of Songs'], Rev:['Revelation']};
+const ALIASES = {Psa:['Psalm','Psalms'], Sng:['Song of Solomon','Song of Songs'], Rev:['Revelation'],
+  Bnb:['Barnabas'],                 // "Barnabas 4:3" is the Epistle (the man Barnabas is never cited by chapter)
+  Pol:['Polycarp, Philippians'],    // the comma form scholars write; "Philippians" alone stays Paul's letter
+  IEp:['Ignatius, Ephesians', 'Ignatius, To the Ephesians'],   // Ignatius's letters: "Ephesians" and "Romans" alone stay Paul's,
+  IRo:['Ignatius, Romans', 'Ignatius, To the Romans'],         // so only forms that name Ignatius reach these books
+  ISm:['Smyrnaeans'],               // no other book has the name: "Ignatius, Smyrnaeans 8:2", "To the Smyrnaeans 8:2"
+  IMg:['Magnesians'], ITr:['Trallians'], IPh:['Philadelphians'],   // likewise: "Ignatius, Magnesians 9:1", "To the Trallians 9:1"
+  IPo:['To Polycarp', 'Ignatius, Polycarp', 'Ignatius, To Polycarp', 'Ignatius To Polycarp'],   // "Polycarp" alone is no book (Pol is "Polycarp, Philippians")
+  Dgn:['Diognetus']};               // "Diognetus 5:5" is the Epistle (the man is never cited by chapter); also "Letter to Diognetus"
 const PLAIN_WORDS = new Set('See Compare In At And Also Then From To Or Both Note Like Unlike After Before With Until Since Only Verse Verses Chapter Chapters Rev But Yet So As'.split(' '));
-const ONE_CH = new Set(['Oba','Phm','2Jn','3Jn','Jud']);
+const ONE_CH = new Set(['Oba','Phm','2Jn','3Jn','Jud','Man','Ps2']);
+const PS151 = 'Ps2';   // Psalm 151 is its own book: "Psalm 151:4" is Ps2 1:4, "Psalm 151" the whole psalm
 
 function makeRefs(books){
   const BY_ID = {}, OF = {};
@@ -21,7 +30,7 @@ function makeRefs(books){
     if(r.c < 1 || r.c > n || (r.c2 && (r.c2 < r.c || r.c2 > n))) return false;
     if(r.v && r.v > vcount(r.book, r.c) && !(r.book==='Psa' && r.v===0)) return false;
     return true; };
-  const label = r => `${BY_ID[r.book].name.replace(/^Psalms$/,'Psalm')} ` + (r.v!=null ? `${r.c}:${r.v}` + (r.c2 ? `–${r.c2}:${r.v2}` : r.v2 ? `–${r.v2}` : '') : `${r.c}` + (r.c2?`–${r.c2}`:''));
+  const label = r => r.book===PS151 ? `Psalm 151${r.v!=null ? ':' + r.v + (r.v2 ? '–' + r.v2 : '') : ''}` : `${BY_ID[r.book].name.replace(/^Psalms$/,'Psalm')} ` + (r.v!=null ? `${r.c}:${r.v}` + (r.c2 ? `–${r.c2}:${r.v2}` : r.v2 ? `–${r.v2}` : '') : `${r.c}` + (r.c2?`–${r.c2}`:''));
 
   /* -> [{start, end, book, c, v, c2, v2, label}] */
   function findRefs(text, ctx, listMode, pre='', onAmb=null){
@@ -55,7 +64,9 @@ function makeRefs(books){
       }
       const r = {start, end:start+all.length, book, c:+c, v:v!=null?+v:null, c2:null, v2:null};
       if(x){ if(y){ r.c2=+x; r.v2=+y; } else if(v) r.v2=+x; else r.c2=+x; }
-      if(r.v==null && ONE_CH.has(r.book)){ r.v=r.c; r.v2=r.c2; r.c=1; r.c2=null; }
+      const ps151 = r.book==='Psa' && r.c===151 && !r.c2 && BY_ID[PS151];
+      if(ps151){ r.book=PS151; r.c=1; }   // "Psalm 151:4"; a bare "Psalm 151" stays the whole psalm
+      else if(r.v==null && ONE_CH.has(r.book)){ r.v=r.c; r.v2=r.c2; r.c=1; r.c2=null; }
       if(!valid(r)) { lastEnd = -1; continue; }
       r.label = label(r);
       out.push(r); lastEnd = r.end;
