@@ -214,7 +214,7 @@ function setHead(p){
   [['title', p.title], ['description', p.desc], ['url', p.url]].forEach(([k, v]) => put(`meta[property="og:${k}"]`, 'meta', ['property', `og:${k}`], 'content', v));
 }
 /* the server answers every address, so a page that does not exist asks search engines not to list it */
-function noIndex(){ const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); }
+function noIndex(){ const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); const c = document.head.querySelector('link[rel=canonical]'); if(c) c.remove(); }
 function openMissing(){
   sitePage('home', 'Page not found'); noIndex(); markNav('');
   $('leaf').innerHTML = `<header class="pagehead"><h1>Page not found</h1><p class="lede">Nothing in the collection has this address.</p><p><a class="btn" href="/library">Browse the scrolls</a> <a class="btn ghost" href="/topics">Browse the topics</a></p></header>`; pageDone();

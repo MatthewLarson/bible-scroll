@@ -23,7 +23,14 @@
 <style>
 /*BASE_CSS*/
 /* html.pre: the page's own text (written into #leaf by tools/pages.js) shows until the app has drawn the page */
-.pre .article{display:block !important} .pre .stage, .pre .foot, .pre .controls, .pre .navrow, .pre .bookbtn{display:none !important}
+.pre .article{display:block !important} .pre .stage, .pre body:not(.mode-topic, .mode-lib) :is(.foot, .controls, .navrow, .bookbtn){display:none !important}
+@media (max-width:700px){ .pre .article{padding-inline:4px} .pre .leaf{padding-inline:30px} }
+/* stand-ins until the web fonts arrive: a font the device has, scaled to the web font's width (measured), so lines do not re-wrap.
+   Georgia is on Windows, Mac and iPhone; Noto Serif on Android. Latin letters only: Greek and Hebrew fall through as before */
+@font-face{font-family:"Alegreya Fit"; src:local("Georgia"); size-adjust:91.9%; unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-family:"Alegreya Fit N"; src:local("Noto Serif"); size-adjust:84.8%; unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-family:"Fell Fit"; src:local("Georgia"); size-adjust:96.5%; unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-family:"Fell Fit N"; src:local("Noto Serif"); size-adjust:89%; unicode-range:U+0-24F,U+2000-206F}
 .leaf .crumbs{font-family:var(--f-hand); font-size:.9rem; color:var(--ink-2)}
 /* pages off to the side are not laid out until they come near */
 .page{content-visibility:auto}
@@ -109,7 +116,7 @@ button.vn{background:none; border:none; padding:0; cursor:pointer}
    One wide parchment sheet on the table; grids reflow from three columns (desktop) to two (tablet) to one (phone). */
 .brand{align-items:center; gap:14px}
 .brand .logo{display:block; height:56px; width:auto; flex:none}
-body.mode-book .brand .logo{height:44px}
+html:not(.pre) body.mode-book .brand .logo{height:44px}
 .brand span{border-left:1px solid rgba(235,218,179,.25); padding-left:14px}
 .hero-logo{display:block; margin:0 0 6px -6px}
 .hero-logo img{display:block; width:min(100%, 460px); height:auto}
@@ -118,7 +125,7 @@ body.mode-book .brand .logo{height:44px}
 .sitenav a{color:var(--parch-lo); text-decoration:none; font-family:var(--f-display); font-size:.98rem; letter-spacing:.05em; padding:5px 12px; border-radius:var(--wobble); white-space:nowrap}
 .sitenav a:hover{color:var(--parch-hi)}
 .sitenav a[aria-current]{color:var(--parch-hi); background:rgba(235,218,179,.13); box-shadow:inset 0 -2px 0 var(--ochre)}
-body.mode-book .sitenav, body.mode-book .brand span, body[data-page] .controls, body[data-page] .foot{display:none}
+html:not(.pre) body.mode-book .sitenav, html:not(.pre) body.mode-book .brand span, body[data-page] .controls, body[data-page] .foot{display:none}
 @media (max-width:1180px){ .brand span{display:none} }
 body[data-page] .article{padding:6px max(10px, env(safe-area-inset-right)) 28px max(10px, env(safe-area-inset-left))}
 /* scrollbars in the site's colors, like the reading pages: a thin ochre thumb on the dark table, a brown one on parchment

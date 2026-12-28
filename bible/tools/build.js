@@ -658,12 +658,12 @@ const withV = s => s.replace(/\bimg\/([\w.-]+)/g, (m, f) => imgV[f] ? `${m}?v=${
 /* app.css and app.js are named with ?v=<hash> for the same reason */
 const asset = (f, s) => { s = withV(s); fs.writeFileSync(P(SITE, f), s); return `${f}?v=${require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 8)}`; };
 const cssV = asset('app.css', CSS), jsV = asset('app.js', ['tools/refs.js', 'tools/head.js', 'app/app.js'].map(f => read(P(f))).join('\n'));
-const page = '<!doctype html>\n<html lang="en">\n' + withV(shell).replace('href="app.css"', `href="${cssV}"`) + `\n<script src="${jsV}"></script>\n`;
+const page = '<!doctype html>\n<html lang="en">\n' + withV(shell).replace('href="app.css"', `href="${cssV}"`) + `\n<script defer src="${jsV}"></script>\n`;
 fs.writeFileSync(P(SITE, 'index.html'), page);
 /* the public site has an HTML file for every page (tools/pages.js), and sitemap.xml lists them. No <lastmod>: the build cannot
    know when each page last changed, and search engines ignore dates that are wrong */
 if(PUBLISH){ const HOME = 'https://codexcollection.com', {slash} = require('./head.js'), {pages, writePages, homePage} = require('./pages.js');
-  const list = pages({books:CAT.books.filter(b => B[b.id]).map(b => Object.assign({}, b, {conv:((B[b.id].book || {}).canon || {}).style === 'conversational'})), B, TOPICS, TIMELINES, ARTICLES, PAGES, RELEASES, R, shard});
+  const list = pages({books:CAT.books.filter(b => B[b.id]).map(b => Object.assign({}, b, {conv:((B[b.id].book || {}).canon || {}).style === 'conversational'})), B, TOPICS, TIMELINES, ARTICLES, PAGES, RELEASES, R});
   writePages(P(SITE), page, list);
   fs.writeFileSync(P(SITE, 'index.html'), homePage(page, PAGES.home, CAT.books.filter(b => B[b.id])));
   /* sitemap.xml lists one sitemap per kind of page, so Search Console reports how each kind is doing */

@@ -23,7 +23,7 @@
     mission: ['/mission', 'Our mission', 'Why Codex Collection exists: everyone should be able to study ancient religious writings in depth and decide for themselves.'],
     privacy: ['/privacy', 'Privacy notice', 'What Codex Collection records when you visit, which companies are involved, and how to opt out. No accounts, no ads, nothing to buy.'],
     releases: ['/releases', 'Releases', 'What is new on Codex Collection: the books, notes and features added in each release.']};
-  return {SITE, text, short, chName, slash,
+  return {SITE, text, short, chName, slash, isSite: p => Object.values(PAGES).some(x => x[0] === p),
     site: k => Object.assign(page(...PAGES[k]), {desc:PAGES[k][2]}),   // written for the page, so never cut; home's is the one in app/shell.html
     book: (b, book) => page(`/${b.id}`, book ? `${b.name}: ${b.conv ? 'Conversational' : 'Plain'} English Translation & Commentary` : b.name, book && book.lead ? book.lead.join(' ') : `${b.name} in its original language and in English.`),
     chapter: (b, c) => page(`/${b.id}/${c.n}`, (t => t.length > 65 ? `${chName(b, c.n)} Commentary: ${text(c.title)}` : t)(`${chName(b, c.n)} Commentary & Translation: ${text(c.title)}`), (c.sum || []).join(' ')),
