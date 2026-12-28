@@ -659,13 +659,13 @@ const page = withV(shell).replace('href="app.css"', `href="${cssV}"`) + `\n<scri
 fs.writeFileSync(P(SITE, 'index.html'), page);
 /* the public site has an HTML file for every page (tools/pages.js), and sitemap.xml lists them. No <lastmod>: the build cannot
    know when each page last changed, and search engines ignore dates that are wrong */
-if(PUBLISH){ const HOME = 'https://codexcollection.com', {pages, writePages} = require('./pages.js');
+if(PUBLISH){ const HOME = 'https://codexcollection.com', {slash} = require('./head.js'), {pages, writePages} = require('./pages.js');
   const list = pages({books:CAT.books.filter(b => B[b.id]).map(b => Object.assign({}, b, {style:((B[b.id].book || {}).canon || {}).style})), B, TOPICS, TIMELINES, ARTICLES, PAGES, RELEASES});
   writePages(P(SITE), page, list);
   const urls = ['/', ...list.map(p => p.path).filter(u => u !== '/articles' || Object.keys(ARTICLES).length)];   // no articles yet: an empty page is not worth a search
   if(urls.length > 50000) err('sitemap.xml', `${urls.length} addresses; a sitemap may hold 50,000, so split it`);
   fs.writeFileSync(P(SITE, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + urls.map(u => `<url><loc>${HOME}${encodeURI(u)}</loc></url>\n`).join('') + '</urlset>\n');
+    + urls.map(u => `<url><loc>${HOME}${encodeURI(slash(u))}</loc></url>\n`).join('') + '</urlset>\n');
   fs.writeFileSync(P(SITE, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${HOME}/sitemap.xml\n`); }
 /* PROGRESS.md is generated: each book's lane keeps its own content/books/<id>/progress.md ("Status: ..." then its log), so no shared file is ever edited by two writers */
 { const rows = CAT.books.map(b => [b.id, P('content/books', b.id, 'progress.md')]).filter(([, f]) => exists(f)).map(([id, f]) => {

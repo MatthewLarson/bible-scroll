@@ -184,7 +184,7 @@ function parseHash(){
   return {mode:'home'};
 }
 const PAGE_OPEN = {home:() => openHome(), library:r => openLibrary(r), topics:() => openTopics(), resources:() => openResources(), timelines:() => openTimelines(), timeline:r => openTimeline(r), articles:r => r.id ? openArticle(r) : openArticles(), mission:() => openMission(), releases:() => openReleases()};
-const nav = (h, replace=false) => { if(location.pathname + location.search !== h) history[replace ? 'replaceState' : 'pushState'](null, '', h); route(); };
+const nav = (h, replace=false) => { h = HEAD.slash(h); if(location.pathname + location.search !== h) history[replace ? 'replaceState' : 'pushState'](null, '', h); route(); };
 let routing = Promise.resolve();
 addEventListener('popstate', () => route());
 function route(){
@@ -1004,7 +1004,7 @@ async function flashVerse(key){
 function goVerse(key){ const [c, v] = key.split(':'); pushPlace(); history.pushState(null, '', `/${B.id}/${c}/${v}`); flashVerse(key); }
 /* a long jump leaves a browser history entry, so the browser's back button returns */
 function pushPlace(){ const p = pages[firstOf(current.idx)]; if(p) history.replaceState(null, '', placePath(p.id)); }
-const placePath = id => { const m = id.match(/^([ct])(\d+)$/); return `/${B.id}` + (m ? `/${m[2]}` + (m[1]==='t' ? '/1' : '') : id === 'intro' ? '' : `?p=${id}`); };
+const placePath = id => { const m = id.match(/^([ct])(\d+)$/); return HEAD.slash(`/${B.id}` + (m ? `/${m[2]}` + (m[1]==='t' ? '/1' : '') : id === 'intro' ? '' : `?p=${id}`)); };
 
 /* ---------- navigation rows ---------- */
 const chapNav = $('chapNav'), topicNav = $('topicNav'), where = $('where');
@@ -1080,7 +1080,7 @@ async function openTopic(r){
   if(!TIDX[r.id]){   // an old address after a merge (/topic/cherubim): the one topic that has that name as its title or another name
     const slug = s => strip(s).toLowerCase().replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '');
     const hit = Object.keys(TIDX).filter(id => [TIDX[id][0], ...(TIDX[id][3] || [])].some(n => slug(n) === r.id || slug(n).replace(/^the-/, '') === r.id));
-    if(hit.length === 1){ history.replaceState(null, '', location.pathname.replace(/[^/]+$/, hit[0]) + location.search); return openTopic(Object.assign({}, r, {id:hit[0]})); } }
+    if(hit.length === 1){ history.replaceState(null, '', `/topic/${hit[0]}/` + location.search); return openTopic(Object.assign({}, r, {id:hit[0]})); } }
   const meta = TIDX[r.id]; if(!meta){ $('leaf').innerHTML = `<h2>Topic not found</h2><p><button class="pill" data-link="/topics">All topics</button></p>`; return; }
   const T = (await load(`topics/${meta[5]}.json`))[r.id];
   const from = r.from ? r.from.split('/') : null, fb = from && BYID[from[0]] ? from[0] : null, fc = fb && from[1] ? +from[1] : null;
@@ -1364,6 +1364,7 @@ glossBtn.onclick = () => setGloss(document.body.classList.contains('nogloss'));
   catch(e){ $('leaf').innerHTML = '<h2>The library could not be loaded.</h2><p>Check your connection and reload the page.</p>'; setMode('lib'); return; }
   CAT.books.forEach(b => BYID[b.id] = b); RF = makeRefs(CAT.books);
   if(location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1));
+  if(HEAD.slash(location.pathname) !== location.pathname) history.replaceState(null, '', HEAD.slash(location.pathname) + location.search);
   addEventListener('resize', () => { hideTip(); if(document.body.classList.contains('mode-book')) layoutNow(); });
   route();
 })();

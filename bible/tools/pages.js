@@ -1,10 +1,11 @@
-/* One HTML file per page of the public site (Rut/index.html, Rut/3/index.html, topic/hesed/index.html; Render does not find Rut/3.html for /Rut/3), so a search engine, a link preview or a
+/* One HTML file per page of the public site (Rut/index.html, Rut/3/index.html, topic/hesed/index.html; Render serves it at /Rut/3/, so that is
+   the address the site uses), so a search engine, a link preview or a
    reader without JavaScript gets the page's own title, description and text. The text sits in #leaf, hidden, until the app
    draws the page; <noscript> shows it when there is no JavaScript. An address without a file (/Rut/3/9) still gets index.html. */
 const fs = require('fs'), path = require('path'), HEAD = require('./head.js');
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const para = s => [].concat(s || []).map(x => /^\s*<(p|h\d|ul|ol|div|table)/.test(x) ? x : `<p>${x}</p>`).join('');
-const list = xs => `<ul>${xs.map(([h, t]) => `<li><a href="${esc(h)}">${esc(HEAD.text(t))}</a></li>`).join('')}</ul>`;
+const list = xs => `<ul>${xs.map(([h, t]) => `<li><a href="${esc(HEAD.slash(h))}">${esc(HEAD.text(t))}</a></li>`).join('')}</ul>`;
 
 /* the page's own title, description and address in place of the shell's */
 function withHead(shell, p){

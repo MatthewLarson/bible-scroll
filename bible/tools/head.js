@@ -7,7 +7,10 @@
   const short = (s, max = 158) => { s = text(s); if(s.length <= max) return s;
     const cut = s.slice(0, max + 1), end = Math.max(...['. ', '? ', '! ', '." ', '?" ', '!" ', '.) '].map(x => { const i = cut.lastIndexOf(x); return i < 0 ? -1 : i + x.length - 1; }));
     return end >= 80 ? cut.slice(0, end) : cut.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:(\u2013\u2014-]+$/, '') + '\u2026'; };
-  const page = (path, title, desc) => ({path, title: title ? `${text(title)} \u00b7 ${SITE}` : `${SITE}: Read the words. Understand the world. Decide for yourself.`, desc: short(desc), url: ORIGIN + encodeURI(path)});
+  /* the address of a page that has its own file ends in "/": Render serves Rut/3/index.html at /Rut/3/ but not at /Rut/3.
+     Verse addresses (/Rut/3/9) have no file and stay as they are */
+  const slash = h => h.replace(/^(\/[^/?]+(?:\/[^/?]+)?)(?=\?|$)/, '$1/');
+  const page = (path, title, desc) => ({path, title: title ? `${text(title)} \u00b7 ${SITE}` : `${SITE}: Read the words. Understand the world. Decide for yourself.`, desc: short(desc), url: ORIGIN + encodeURI(slash(path))});
   const chName = (b, n) => b.vc.length === 1 ? b.name : `${b.name.replace(/^Psalms$/, 'Psalm')} ${n}`;
   const PAGES = {
     home: ['/', '', 'Ancient biblical and related writings translated into clear, everyday English from the original languages, with notes on history, culture, manuscripts and every major interpretation. Read the words. Understand the world. Decide for yourself.'],
@@ -18,7 +21,7 @@
     articles: ['/articles', 'Articles', 'Articles on the Bible, its history, its manuscripts and the writings around it.'],
     mission: ['/mission', 'Our mission', 'Why Codex Collection exists: everyone should be able to study ancient religious writings in depth and decide for themselves.'],
     releases: ['/releases', 'Releases', 'What is new on Codex Collection: the books, notes and features added in each release.']};
-  return {SITE, text, short, chName,
+  return {SITE, text, short, chName, slash,
     site: k => Object.assign(page(...PAGES[k]), {desc:PAGES[k][2]}),   // written for the page, so never cut; home's is the one in app/shell.html
     book: (b, book) => page(`/${b.id}`, book && book.subtitle ? `${b.name}: ${text(book.subtitle)}` : b.name, book && book.lead ? book.lead.join(' ') : `${b.name} in its original language and in English.`),
     /* a one-chapter book's chapter page is named for the chapter's own title, since "Jude" alone is the book's page */

@@ -136,7 +136,7 @@ under a second per book. The full build also prints `skip <id>` for books with e
   `/publish`. The full build validates them (`--check` does not).
 - Visits are measured with Google Analytics through Tag Manager (`app/analytics.html`): only `--publish` builds carry it,
   and it runs only on codexcollection.com. Search data is in Google Search Console (domain property `codexcollection.com`).
-- `--publish` also gives every page its own HTML file (`tools/pages.js`: `Rut/3/index.html` answers /Rut/3) with its title,
+- `--publish` also gives every page its own HTML file (`tools/pages.js`: `Rut/3/index.html`, which Render serves at /Rut/3/, so page addresses end in a slash) with its title,
   description and readable text for search engines. Titles and descriptions come from `tools/head.js`, which the app uses too.
 - `--publish` also writes `sitemap.xml` (every published book, chapter, topic, timeline and article) and `robots.txt`; a new
   kind of page needs its addresses added there.

@@ -20,7 +20,7 @@ services:
     domains:
       - codexcollection.com
     # the app reads its address from the path (/Gen/1/2, /topics, /articles/<id>): every path that is not a real file
-    # (data/, img/, and the page files such as Rut/3/index.html, served at /Rut/3) is answered with index.html
+    # (data/, img/, and the page files such as Rut/3/index.html, served at /Rut/3/) is answered with index.html
     routes:
       - type: rewrite
         source: /*
