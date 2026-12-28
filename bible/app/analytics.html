@@ -5,7 +5,8 @@ if(/^(www\.)?codexcollection\.com$/.test(location.hostname)){
   window.dataLayer = window.dataLayer || [];
   function gtag(){ dataLayer.push(arguments); }
   gtag('js', new Date());
-  let s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5CB36RRT';
-  document.head.appendChild(s);
+  /* loaded once the page itself is up, so it never slows the first view */
+  addEventListener('load', () => setTimeout(() => { const s = document.createElement('script'); s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5CB36RRT'; document.head.appendChild(s); }, 1500));
 }
 </script>

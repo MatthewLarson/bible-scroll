@@ -138,7 +138,10 @@ under a second per book. The full build also prints `skip <id>` for books with e
   and it runs only on codexcollection.com. Search data is in Google Search Console (domain property `codexcollection.com`).
 - `--publish` also gives every page its own HTML file (`tools/pages.js`: `Rut/3/index.html`, which Render serves at /Rut/3/, so page addresses end in a slash) with its title,
   description and readable text for search engines. Titles and descriptions come from `tools/head.js`, which the app uses too.
-- `--publish` also writes `sitemap.xml` (every published book, chapter, topic, timeline and article) and `robots.txt`; a new
+- That file also holds the notes, linked references, topics, breadcrumbs and schema.org data, and is the first thing a reader
+  sees (`<html class="pre">`) until the app draws the page. The app fills in a book's pages only as the reader nears them.
+  `content/seo.json` gives a topic the question it answers ("What Does Hesed Mean?") as its search title.
+- `--publish` also writes `sitemap.xml` (an index of `sitemap-pages/bible/writings/topics.xml`) and `robots.txt`; a new
   kind of page needs its addresses added there.
 - It regenerates `PROGRESS.md` from each book's progress.md on every run.
 - JSON reads are retried because parallel agents may be mid-write; that's expected, not a bug to remove.

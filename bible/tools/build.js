@@ -617,10 +617,13 @@ for(const id in B){ const x = B[id];
 if(Object.keys(TOPICS).length === 666) err('content/topics', 'this build would publish exactly 666 topics; Matt does not want the site to show that number, so add or merge a topic');
 /* where each topic is marked on a timeline: [timeline id, entry number, entry title, the timeline's short name] */
 const TL_BY = {}; for(const tid in TIMELINES) TIMELINES[tid].entries.forEach((e, i) => (e.topics || []).forEach(([t]) => (TL_BY[t] = TL_BY[t] || []).push([tid, i, e.t, TIMELINES[tid].short])));
+/* content/seo.json: the question a topic answers, for its search title */
+const ASK = (json(P('content/seo.json')) || {}).questions || {};
+for(const id in ASK){ if(TOPICS[id]) TOPICS[id].ask = ASK[id]; else err('content/seo.json', `"${id}" is not a topic`); }
 const tindex = {}, shards = {};
 for(const id in TOPICS){ const T = TOPICS[id];
   tindex[id] = [T.title, T.kind, strip(T.lead).slice(0, 220), T.aka, T.books, shard(id)];
-  (shards[shard(id)] = shards[shard(id)] || {})[id] = clean(Object.assign({}, T, {sources:(T.sources||[]).map(k => SOURCES[k] || k), ...(TL_BY[id] ? {timeline:TL_BY[id]} : {})}));
+  (shards[shard(id)] = shards[shard(id)] || {})[id] = clean(Object.assign({}, T, ASK[id] ? {ask:ASK[id]} : {}, {sources:(T.sources||[]).map(k => SOURCES[k] || k), ...(TL_BY[id] ? {timeline:TL_BY[id]} : {})}));
 }
 W('topics/index.json', tindex);
 for(const s in shards) W(`topics/${s}.json`, shards[s]);
@@ -655,17 +658,21 @@ const withV = s => s.replace(/\bimg\/([\w.-]+)/g, (m, f) => imgV[f] ? `${m}?v=${
 /* app.css and app.js are named with ?v=<hash> for the same reason */
 const asset = (f, s) => { s = withV(s); fs.writeFileSync(P(SITE, f), s); return `${f}?v=${require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 8)}`; };
 const cssV = asset('app.css', CSS), jsV = asset('app.js', ['tools/refs.js', 'tools/head.js', 'app/app.js'].map(f => read(P(f))).join('\n'));
-const page = withV(shell).replace('href="app.css"', `href="${cssV}"`) + `\n<script src="${jsV}"></script>\n`;
+const page = '<!doctype html>\n<html lang="en">\n' + withV(shell).replace('href="app.css"', `href="${cssV}"`) + `\n<script src="${jsV}"></script>\n`;
 fs.writeFileSync(P(SITE, 'index.html'), page);
 /* the public site has an HTML file for every page (tools/pages.js), and sitemap.xml lists them. No <lastmod>: the build cannot
    know when each page last changed, and search engines ignore dates that are wrong */
-if(PUBLISH){ const HOME = 'https://codexcollection.com', {slash} = require('./head.js'), {pages, writePages} = require('./pages.js');
-  const list = pages({books:CAT.books.filter(b => B[b.id]).map(b => Object.assign({}, b, {style:((B[b.id].book || {}).canon || {}).style})), B, TOPICS, TIMELINES, ARTICLES, PAGES, RELEASES});
+if(PUBLISH){ const HOME = 'https://codexcollection.com', {slash} = require('./head.js'), {pages, writePages, homePage} = require('./pages.js');
+  const list = pages({books:CAT.books.filter(b => B[b.id]).map(b => Object.assign({}, b, {conv:((B[b.id].book || {}).canon || {}).style === 'conversational'})), B, TOPICS, TIMELINES, ARTICLES, PAGES, RELEASES, R, shard});
   writePages(P(SITE), page, list);
-  const urls = ['/', ...list.map(p => p.path).filter(u => u !== '/articles' || Object.keys(ARTICLES).length)];   // no articles yet: an empty page is not worth a search
-  if(urls.length > 50000) err('sitemap.xml', `${urls.length} addresses; a sitemap may hold 50,000, so split it`);
-  fs.writeFileSync(P(SITE, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + urls.map(u => `<url><loc>${HOME}${encodeURI(slash(u))}</loc></url>\n`).join('') + '</urlset>\n');
+  fs.writeFileSync(P(SITE, 'index.html'), homePage(page, PAGES.home, CAT.books.filter(b => B[b.id])));
+  /* sitemap.xml lists one sitemap per kind of page, so Search Console reports how each kind is doing */
+  const X = new Set(CAT.books.filter(b => b.t === 'X').map(b => b.id)), kinds = {pages:['/'], bible:[], writings:[], topics:[]};
+  for(const {path:u} of list){ if(u === '/articles' && !Object.keys(ARTICLES).length) continue;   // no articles yet: an empty page is not worth a search
+    const top = u.split('/')[1]; kinds[top === 'topic' ? 'topics' : X.has(top) ? 'writings' : BOOK[top] ? 'bible' : 'pages'].push(u); }
+  const xml = (tag, xs) => `<?xml version="1.0" encoding="UTF-8"?>\n<${tag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xs.join('')}</${tag}>\n`;
+  for(const k in kinds) fs.writeFileSync(P(SITE, `sitemap-${k}.xml`), xml('urlset', kinds[k].map(u => `<url><loc>${HOME}${encodeURI(slash(u))}</loc></url>\n`)));
+  fs.writeFileSync(P(SITE, 'sitemap.xml'), xml('sitemapindex', Object.keys(kinds).map(k => `<sitemap><loc>${HOME}/sitemap-${k}.xml</loc></sitemap>\n`)));
   fs.writeFileSync(P(SITE, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${HOME}/sitemap.xml\n`); }
 /* PROGRESS.md is generated: each book's lane keeps its own content/books/<id>/progress.md ("Status: ..." then its log), so no shared file is ever edited by two writers */
 { const rows = CAT.books.map(b => [b.id, P('content/books', b.id, 'progress.md')]).filter(([, f]) => exists(f)).map(([id, f]) => {

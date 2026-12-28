@@ -19,9 +19,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=GFS+Didot&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Kalam:wght@400;700&family=Noto+Serif+Ethiopic:wght@400;600&family=Noto+Serif+Hebrew:wght@400;600&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=GFS+Didot&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Kalam:wght@400;700&family=Noto+Serif+Ethiopic:wght@400;600&family=Noto+Serif+Hebrew:wght@400;600&display=swap">
 <style>
 /*BASE_CSS*/
+/* html.pre: the page's own text (written into #leaf by tools/pages.js) shows until the app has drawn the page */
+.pre .article{display:block !important} .pre .stage, .pre .foot, .pre .controls, .pre .navrow, .pre .bookbtn{display:none !important}
+.leaf .crumbs{font-family:var(--f-hand); font-size:.9rem; color:var(--ink-2)}
+/* pages off to the side are not laid out until they come near */
+.page{content-visibility:auto}
 /* ---------- additions for the whole-Bible site ---------- */
 :root{ --f-hebrew:"Noto Serif Hebrew","SBL Hebrew","Ezra SIL","Times New Roman",serif; --n-variant:#5a3b6b; --n-setting:#2d5f6e; --sea:#3f6f86; --n-trad:#6a3f2a; --w-dc:#7b4f9e; --w-orth:#8a5a2b; --w-eth:#2f6f5e; --w-other:#7a6f66; --w-early:#6b6f2f; --w-lost:#8a3b3b; --w-world:#a8582a; --k-Events:#7a5230; --k-Studies:#2f7a55 }
 .brand{cursor:pointer; background:none; border:none; padding:0; text-align:left; color:inherit}

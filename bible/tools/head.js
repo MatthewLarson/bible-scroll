@@ -10,7 +10,8 @@
   /* the address of a page that has its own file ends in "/": Render serves Rut/3/index.html at /Rut/3/ but not at /Rut/3.
      Verse addresses (/Rut/3/9) have no file and stay as they are */
   const slash = h => h.replace(/^(\/[^/?]+(?:\/[^/?]+)?)(?=\?|$)/, '$1/');
-  const page = (path, title, desc) => ({path, title: title ? `${text(title)} \u00b7 ${SITE}` : `${SITE}: Read the words. Understand the world. Decide for yourself.`, desc: short(desc), url: ORIGIN + encodeURI(slash(path))});
+  /* search results show about 60 characters: the site's name goes on only where it fits (Google prints the name itself anyway) */
+  const page = (path, title, desc) => ({path, title: title ? (t => t.length > 45 ? t : `${t} \u00b7 ${SITE}`)(text(title)) : `${SITE}: Read the words. Understand the world. Decide for yourself.`, desc: short(desc), url: ORIGIN + encodeURI(slash(path))});
   const chName = (b, n) => b.vc.length === 1 ? b.name : `${b.name.replace(/^Psalms$/, 'Psalm')} ${n}`;
   const PAGES = {
     home: ['/', '', 'Ancient biblical and related writings translated into clear, everyday English from the original languages, with notes on history, culture, manuscripts and every major interpretation. Read the words. Understand the world. Decide for yourself.'],
@@ -24,10 +25,10 @@
     releases: ['/releases', 'Releases', 'What is new on Codex Collection: the books, notes and features added in each release.']};
   return {SITE, text, short, chName, slash,
     site: k => Object.assign(page(...PAGES[k]), {desc:PAGES[k][2]}),   // written for the page, so never cut; home's is the one in app/shell.html
-    book: (b, book) => page(`/${b.id}`, book && book.subtitle ? `${b.name}: ${text(book.subtitle)}` : b.name, book && book.lead ? book.lead.join(' ') : `${b.name} in its original language and in English.`),
-    /* a one-chapter book's chapter page is named for the chapter's own title, since "Jude" alone is the book's page */
-    chapter: (b, c) => page(`/${b.id}/${c.n}`, `${chName(b, c.n)}: ${text(c.title)}`, (c.sum || []).join(' ')),
-    topic: (id, title, lead) => page(`/topic/${id}`, title, lead),
+    book: (b, book) => page(`/${b.id}`, book ? `${b.name}: ${b.conv ? 'Conversational' : 'Plain'} English Translation & Commentary` : b.name, book && book.lead ? book.lead.join(' ') : `${b.name} in its original language and in English.`),
+    chapter: (b, c) => page(`/${b.id}/${c.n}`, (t => t.length > 65 ? `${chName(b, c.n)} Commentary: ${text(c.title)}` : t)(`${chName(b, c.n)} Commentary & Translation: ${text(c.title)}`), (c.sum || []).join(' ')),
+    /* ask: the question the topic answers, if content/seo.json has one */
+    topic: (id, title, lead, ask) => page(`/topic/${id}`, ask || `${text(title)} | Topic Study`, lead),
     timeline: T => page(`/timeline/${T.id}`, T.title, T.summary),
     article: a => page(`/articles/${a.id}`, a.title, a.summary)};
 });

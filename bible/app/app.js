@@ -181,9 +181,9 @@ function parseHash(){
   if(parts[0] === 'timeline' && parts[1]) return {mode:'timeline', id:parts[1], y:qs.get('y'), e:qs.get('e')};
   if(parts[0] === 'articles') return {mode:'articles', id:parts[1] || null};
   if(['mission','privacy','releases'].includes(parts[0])) return {mode:parts[0]};
-  return {mode:'home'};
+  return {mode:parts.length ? 'missing' : 'home'};
 }
-const PAGE_OPEN = {home:() => openHome(), library:r => openLibrary(r), topics:() => openTopics(), resources:() => openResources(), timelines:() => openTimelines(), timeline:r => openTimeline(r), articles:r => r.id ? openArticle(r) : openArticles(), mission:() => openMission(), privacy:() => openPrivacy(), releases:() => openReleases()};
+const PAGE_OPEN = {home:() => openHome(), missing:() => openMissing(), library:r => openLibrary(r), topics:() => openTopics(), resources:() => openResources(), timelines:() => openTimelines(), timeline:r => openTimeline(r), articles:r => r.id ? openArticle(r) : openArticles(), mission:() => openMission(), privacy:() => openPrivacy(), releases:() => openReleases()};
 const nav = (h, replace=false) => { h = HEAD.slash(h); if(location.pathname + location.search !== h) history[replace ? 'replaceState' : 'pushState'](null, '', h); route(); };
 let routing = Promise.resolve();
 addEventListener('popstate', () => route());
@@ -191,7 +191,8 @@ function route(){
   const r = parseHash();
   routing = routing.then(() => r.mode === 'book' ? openBook(r) : r.mode === 'topic' ? openTopic(r) : PAGE_OPEN[r.mode](r)).catch(e => { console.error(e); flashWhere('That page could not be loaded. Check your connection and try again.'); });
 }
-function setMode(m){ ['lib','book','topic'].forEach(x => document.body.classList.toggle('mode-'+x, x===m)); hideTip(); if(!modal.hidden) closeModal();
+function setMode(m){ if(m !== 'book') document.documentElement.classList.remove('pre');   // a book drops it once its data is in
+  ['lib','book','topic'].forEach(x => document.body.classList.toggle('mode-'+x, x===m)); hideTip(); if(!modal.hidden) closeModal();
   delete document.body.dataset.page; $('leaf').className = 'leaf'; document.querySelectorAll('#siteNav a[aria-current]').forEach(a => a.removeAttribute('aria-current')); }
 
 /* ---------- the site's own pages: home, the scrolls, articles, mission, releases ---------- */
@@ -207,10 +208,16 @@ const NAV_OF = {topics:'resources', timelines:'resources', timeline:'resources'}
 const markNav = page => document.querySelectorAll('#siteNav a').forEach(a => a.dataset.page === (NAV_OF[page] || page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 /* the page's own title, description and address (tools/head.js), kept in step as the reader moves */
 function setHead(p){
-  document.title = p.title;
+  document.title = p.title; const nr = document.head.querySelector('meta[name=robots]'); if(nr) nr.remove();
   const put = (sel, tag, at, k, v) => { let e = document.head.querySelector(sel); if(!e){ e = document.createElement(tag); e.setAttribute(...at); document.head.append(e); } e.setAttribute(k, v); };
   put('link[rel=canonical]', 'link', ['rel', 'canonical'], 'href', p.url); put('meta[name=description]', 'meta', ['name', 'description'], 'content', p.desc);
   [['title', p.title], ['description', p.desc], ['url', p.url]].forEach(([k, v]) => put(`meta[property="og:${k}"]`, 'meta', ['property', `og:${k}`], 'content', v));
+}
+/* the server answers every address, so a page that does not exist asks search engines not to list it */
+function noIndex(){ const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); }
+function openMissing(){
+  sitePage('home', 'Page not found'); noIndex(); markNav('');
+  $('leaf').innerHTML = `<header class="pagehead"><h1>Page not found</h1><p class="lede">Nothing in the collection has this address.</p><p><a class="btn" href="/library">Browse the scrolls</a> <a class="btn ghost" href="/topics">Browse the topics</a></p></header>`; pageDone();
 }
 function sitePage(page, title, head){
   setMode('lib'); CTX = null; document.body.dataset.page = page; $('leaf').className = 'leaf site';
@@ -383,7 +390,7 @@ function tlScale(sc){ const lerp = (a, b, k) => a + (b - a) * k;
 
 async function openTimeline(r){
   const idx = await load('timelines/index.json');
-  if(!idx.some(t => t.id === r.id)){ sitePage('timelines', 'Timeline not found'); $('leaf').innerHTML = `<header class="pagehead"><h1>Timeline not found</h1><p><a class="btn ghost" href="/timelines">All timelines</a></p></header>`; return; }
+  if(!idx.some(t => t.id === r.id)){ sitePage('timelines', 'Timeline not found'); noIndex(); $('leaf').innerHTML = `<header class="pagehead"><h1>Timeline not found</h1><p><a class="btn ghost" href="/timelines">All timelines</a></p></header>`; return; }
   const T = await load(`timelines/${r.id}.json`); sitePage('timeline', T.title, HEAD.timeline(T));
   const S = tlScale(T.scale), cx = e => e.at[0] + e.at[2] / 2, order = T.entries.map((e, i) => i).sort((a, b) => cx(T.entries[a]) - cx(T.entries[b]));
   /* the eras follow one another, so whatever lies before the first or after the last goes with it */
@@ -550,7 +557,7 @@ async function openArticles(){
 }
 async function openArticle(r){
   const idx = await load('articles/index.json');
-  if(!idx.some(a => a.id === r.id)){ sitePage('articles', 'Article not found'); $('leaf').innerHTML = `<header class="pagehead"><h1>Article not found</h1><p><a class="btn ghost" href="/articles">All articles</a></p></header>`; return; }
+  if(!idx.some(a => a.id === r.id)){ sitePage('articles', 'Article not found'); noIndex(); $('leaf').innerHTML = `<header class="pagehead"><h1>Article not found</h1><p><a class="btn ghost" href="/articles">All articles</a></p></header>`; return; }
   const a = await load(`articles/${r.id}.json`); sitePage('articles', a.title, HEAD.article(a));
   $('leaf').innerHTML = `<article class="post"><a class="back" href="/articles">← All articles</a>
     <header class="pagehead"><div class="cart study">Article${a.draft ? ' · draft' : ''}</div><h1>${a.title}</h1><p class="byline">${a.author ? esc(a.author) + ' · ' : ''}${fmtDate(a.date)}</p></header>
@@ -604,10 +611,10 @@ const ED_NAMES = {N:'NA28', n:'NA27', S:'SBL', Y:'Tyndale House', W:'Westcott-Ho
 async function openBook(r){
   const meta = BYID[r.id];
   if(!B || B.id !== r.id){
-    setMode('book'); where.textContent = `Opening ${meta.name}…`; sheet.innerHTML = ''; $('leaf').innerHTML = '';
+    setMode('book'); where.textContent = `Opening ${meta.name}…`; sheet.innerHTML = '';
     const [data, atlas, base] = await Promise.all([meta.status !== 'text' ? load(`books/${r.id}.json`) : null,
       meta.atlas ? load(`atlas/${r.id}.json`).catch(() => null) : null, meta.atlas ? load('atlas/basemap.json').catch(() => null) : null]);
-    B = {id:r.id, meta, data, atlas:atlas && base ? Object.assign(atlas, {base}) : null}; CTX = B; prepBook(B); buildPages(); layoutNow(); applyBookUI();
+    B = {id:r.id, meta, data, atlas:atlas && base ? Object.assign(atlas, {base}) : null}; CTX = B; prepBook(B); document.documentElement.classList.remove('pre'); $('leaf').innerHTML = ''; buildPages(); layoutNow(); applyBookUI();
   } else setMode('book');
   let target = r.page && IDX[r.page] !== undefined ? r.page : r.c ? (B.data ? (r.v != null ? `t${r.c}` : `c${r.c}`) : `t${r.c}`) : 'intro';
   if(IDX[target] === undefined) target = 'intro';
@@ -672,10 +679,9 @@ function buildPages(){
     studyPages(bk);
   }
   if(pages.length % 2) page('end', 'The end', `<div class="cart study">End of the scroll</div><h2>${name}</h2><p class="lede">You have reached the end of ${name}.</p>${nextBookBtn()}`);
-  sheet.innerHTML = pages.map(p => `<section class="page ${p.cls}" id="pg-${p.id}" aria-label="${esc(p.label)}">${p.html}</section>`).join('');
+  sheet.innerHTML = pages.map(p => `<section class="page ${p.cls}" id="pg-${p.id}" aria-label="${esc(p.label)}"></section>`).join('');
   els = [...sheet.children]; IDX = {}; pages.forEach((p, i) => IDX[p.id] = i);
-  els.forEach(el => { if(!el.classList.contains('text')) { linkify(el); smartQuotes(el); } });
-  b.rendered = new Set();
+  b.rendered = new Set(); b.filled = new Set();
 }
 function textsPage(){
   const he = B.meta.t === 'OT';
@@ -939,8 +945,19 @@ function renderTextPage(el, T){
     + `<p class="textnote">${TNOTE[ver](B.id)}</p>`;
   smartQuotes(tb);
 }
+/* A page is filled in as the reader comes near it: only the open pages at first, their neighbors once the reader does anything. So a
+   long book opens quickly, and each chapter's address holds that chapter rather than the whole book. */
+function fillPage(j){
+  const b = B, el = els[j]; if(b.filled.has(j)) return; b.filled.add(j);
+  el.innerHTML = pages[j].html; if(el.classList.contains('text')) return;
+  linkify(el); smartQuotes(el);
+  const k = document.body.dataset.lens; if(k) el.querySelectorAll('.views li').forEach(li => li.classList.toggle('on', li.dataset.k === k));
+}
+let near = false;
+['pointerdown','touchstart','wheel','keydown'].forEach(t => addEventListener(t, function first(){ if(near) return; near = true; if(B && els.length && document.body.classList.contains('mode-book')) ensureRendered(current.idx); }, {passive:true, capture:true}));
 async function ensureRendered(i){
-  const b = B, lo = Math.max(0, i-2), hi = Math.min(els.length-1, i+3), todo = [];
+  const b = B, lo = Math.max(0, near ? i-2 : firstOf(i)), hi = Math.min(els.length-1, near ? i+3 : firstOf(i)+1), todo = [];
+  for(let j = lo; j <= hi; j++) fillPage(j);
   for(let j = lo; j <= hi; j++) if(els[j].classList.contains('text') && !b.rendered.has(j)) todo.push(j);
   const ckeys = [];
   for(let j = lo; j <= hi; j++){ const m = pages[j].id.match(/^c(\d+)$/); if(m && !b.kvDone?.has(+m[1])) ckeys.push(+m[1]); }
@@ -1086,11 +1103,11 @@ async function openTopic(r){
     const slug = s => strip(s).toLowerCase().replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '');
     const hit = Object.keys(TIDX).filter(id => [TIDX[id][0], ...(TIDX[id][3] || [])].some(n => slug(n) === r.id || slug(n).replace(/^the-/, '') === r.id));
     if(hit.length === 1){ history.replaceState(null, '', `/topic/${hit[0]}/` + location.search); return openTopic(Object.assign({}, r, {id:hit[0]})); } }
-  const meta = TIDX[r.id]; if(!meta){ $('leaf').innerHTML = `<h2>Topic not found</h2><p><button class="pill" data-link="/topics">All topics</button></p>`; return; }
+  const meta = TIDX[r.id]; if(!meta){ setHead(HEAD.site('topics')); noIndex(); $('leaf').innerHTML = `<h2>Topic not found</h2><p><button class="pill" data-link="/topics">All topics</button></p>`; return; }
   const T = (await load(`topics/${meta[5]}.json`))[r.id];
   const from = r.from ? r.from.split('/') : null, fb = from && BYID[from[0]] ? from[0] : null, fc = fb && from[1] ? +from[1] : null;
   const full = !fb || store.get('topic-full') === '1';
-  setHead(HEAD.topic(r.id, T.title, T.lead)); where.textContent = T.title;
+  setHead(HEAD.topic(r.id, T.title, T.lead, T.ask)); where.textContent = T.title;
   const here = fb ? `${BYID[fb].name}${fc ? ' ' + fc : ''}` : '';
   const chKey = fb && fc ? `${fb} ${fc}` : null;
   const rel = s => chKey && (s.ch||[]).includes(chKey) ? 2 : fb && (s.book === fb || (s.ch||[]).some(k => k.startsWith(fb + ' '))) ? 1 : 0;
@@ -1098,7 +1115,7 @@ async function openTopic(r){
   const secHTML = s => `<div class="tsec" data-ctx="${ctxOf(s)}"><h3>${s.h}</h3>${para(s.b)}${s.refs?`<p class="small reflist from">${s.refs}</p>`:''}</div>`;
   const noteHTML = n => `<li><button class="linkish" data-link="/${n.book}/${n.v.replace(':','/')}">${BYID[n.book].name} ${n.v} · ${n.t}</button><p class="muted">${n.p||''}</p></li>`;
   const core = T.sections.filter(s => !s.book);
-  let h = `<div class="cart kind" style="--kc:var(--k-${T.kind})">${T.kind}</div><h2>${T.title}</h2>`;
+  let h = `<div class="cart kind" style="--kc:var(--k-${T.kind})">${T.kind}</div><h2>${T.title}</h2>${T.ask ? `<p class="hand muted">${esc(T.ask)}</p>` : ''}`;
   if(fb) h += `<p><button class="pill" data-link="/${fb}${fc?'/'+fc:''}">← Back to ${here}</button></p>`;
   h += `<p class="lede">${T.lead}</p>`;
   if(T.books.length) h += `<p class="small muted">In ${T.books.map(id => `<button class="linkish" data-tbook="${id}">${BYID[id].name}</button>`).join(', ')}</p>`;
