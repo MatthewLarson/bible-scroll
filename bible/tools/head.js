@@ -20,6 +20,7 @@
     timelines: ['/timelines', 'Timelines', 'Historical charts of the Bible and world history to explore, with links to the books and topics they show.'],
     articles: ['/articles', 'Articles', 'Articles on the Bible, its history, its manuscripts and the writings around it.'],
     mission: ['/mission', 'Our mission', 'Why Codex Collection exists: everyone should be able to study ancient religious writings in depth and decide for themselves.'],
+    privacy: ['/privacy', 'Privacy notice', 'What Codex Collection records when you visit, which companies are involved, and how to opt out. No accounts, no ads, nothing to buy.'],
     releases: ['/releases', 'Releases', 'What is new on Codex Collection: the books, notes and features added in each release.']};
   return {SITE, text, short, chName, slash,
     site: k => Object.assign(page(...PAGES[k]), {desc:PAGES[k][2]}),   // written for the page, so never cut; home's is the one in app/shell.html

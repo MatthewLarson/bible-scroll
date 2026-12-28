@@ -483,7 +483,7 @@ if(exists(P('content/pages/home.md'))){ const {head, body} = mdFile(P('content/p
     else H.sample = {ref:head.sample, name:`${x.name} ${cv}`, text:x.plain.v[cv],
       notes:x.notes.filter(n => n.v === cv).map(n => ({a:n.a, type:n.type, t:n.t, p:n.p || '', orig:n.orig, kind:n.kind}))}; } }
 else err('content/pages/home.md', 'missing');
-for(const name of ['mission']){ const f = P('content/pages', name + '.md');
+for(const name of ['mission','privacy']){ const f = P('content/pages', name + '.md');
   if(!exists(f)) { err(`content/pages/${name}.md`, 'missing'); continue; }
   const {head, body} = mdFile(f); if(!head.title) err(`content/pages/${name}.md`, 'needs title');
   PAGES[name] = {title:head.title, kicker:head.kicker || '', html:md(body)}; }

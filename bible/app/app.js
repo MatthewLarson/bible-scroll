@@ -180,10 +180,10 @@ function parseHash(){
   if(parts[0] === 'resources' || (parts[0] === 'timelines' && !parts[1])) return {mode:parts[0]};
   if(parts[0] === 'timeline' && parts[1]) return {mode:'timeline', id:parts[1], y:qs.get('y'), e:qs.get('e')};
   if(parts[0] === 'articles') return {mode:'articles', id:parts[1] || null};
-  if(parts[0] === 'mission' || parts[0] === 'releases') return {mode:parts[0]};
+  if(['mission','privacy','releases'].includes(parts[0])) return {mode:parts[0]};
   return {mode:'home'};
 }
-const PAGE_OPEN = {home:() => openHome(), library:r => openLibrary(r), topics:() => openTopics(), resources:() => openResources(), timelines:() => openTimelines(), timeline:r => openTimeline(r), articles:r => r.id ? openArticle(r) : openArticles(), mission:() => openMission(), releases:() => openReleases()};
+const PAGE_OPEN = {home:() => openHome(), library:r => openLibrary(r), topics:() => openTopics(), resources:() => openResources(), timelines:() => openTimelines(), timeline:r => openTimeline(r), articles:r => r.id ? openArticle(r) : openArticles(), mission:() => openMission(), privacy:() => openPrivacy(), releases:() => openReleases()};
 const nav = (h, replace=false) => { h = HEAD.slash(h); if(location.pathname + location.search !== h) history[replace ? 'replaceState' : 'pushState'](null, '', h); route(); };
 let routing = Promise.resolve();
 addEventListener('popstate', () => route());
@@ -195,7 +195,7 @@ function setMode(m){ ['lib','book','topic'].forEach(x => document.body.classList
   delete document.body.dataset.page; $('leaf').className = 'leaf'; document.querySelectorAll('#siteNav a[aria-current]').forEach(a => a.removeAttribute('aria-current')); }
 
 /* ---------- the site's own pages: home, the scrolls, articles, mission, releases ---------- */
-const SITE_PAGES = {home:'Home', library:'The scrolls', resources:'Resources', topics:'Topics', timelines:'Timelines', timeline:'Timelines', articles:'Articles', mission:'Mission', releases:'Releases'};
+const SITE_PAGES = {home:'Home', library:'The scrolls', resources:'Resources', topics:'Topics', timelines:'Timelines', timeline:'Timelines', articles:'Articles', mission:'Mission', privacy:'Privacy', releases:'Releases'};
 const STATUS = {reviewed:'Plain English Translation, notes, reviewed', draft:'Plain English Translation and notes (in review)', text:'Original and English texts'};
 /* the site's own translation: the Conversational English Translation for a writing of another people marked so in its canon (free and
    idiomatic, tools/agent-writer-world.md), otherwise the Plain English Translation */
@@ -292,7 +292,7 @@ async function openHome(){
       <div><div class="sechead"><h2>Articles</h2><a class="more" href="/articles">All articles →</a></div>${arts.length ? `<div class="alist">${arts.slice(0, 3).map(articleCard).join('')}</div>` : NO_ARTICLES}</div>
       <div><div class="sechead"><h2>What's new</h2><a class="more" href="/releases">All releases →</a></div>${rels[0] ? `<div class="rcard"><span class="adate">${fmtDate(rels[0].date)}</span><h3>${rels[0].title}</h3>${rels[0].summary ? para(rels[0].summary) : ''}${releaseItems(rels[0], 5)}</div>` : '<div class="empty"><p>Release notes will appear here with each update.</p></div>'}</div>
     </section>
-    <section class="band closing"><p>Translated from the Leningrad Codex, the SBL Greek New Testament and the other best-available texts, with every source named. <a href="/mission">How the collection is made →</a></p></section>`;
+    <section class="band closing"><p>Translated from the Leningrad Codex, the SBL Greek New Testament and the other best-available texts, with every source named. <a href="/mission">How the collection is made →</a> <a href="/privacy">Privacy notice</a></p></section>`;
   wireSearch(); pageDone();
   if(SAMPLE){ const w = SAMPLE.notes.findIndex(n => n.type === 'word'); showSample(w < 0 ? 0 : w); }
 }
@@ -533,7 +533,12 @@ async function openMission(){
   const M = await load('pages/mission.json'); sitePage('mission', 'Our mission');
   $('leaf').innerHTML = `<article class="post"><header class="pagehead"><div class="cart study">${esc(M.kicker || 'Our mission')}</div><h1>${M.title}</h1></header>
     <div class="prose">${M.html}</div>
-    <div class="ctas"><a class="btn" href="/library">Browse the scrolls</a><a class="btn ghost" href="/articles">Read the articles</a></div></article>`;
+    <div class="ctas"><a class="btn" href="/library">Browse the scrolls</a><a class="btn ghost" href="/articles">Read the articles</a></div><p class="small muted"><a href="/privacy">Privacy notice</a></p></article>`;
+  pageDone();
+}
+async function openPrivacy(){
+  const M = await load('pages/privacy.json'); sitePage('privacy');
+  $('leaf').innerHTML = `<article class="post"><header class="pagehead"><div class="cart study">${esc(M.kicker)}</div><h1>${M.title}</h1></header><div class="prose">${M.html}</div></article>`;
   pageDone();
 }
 async function openArticles(){

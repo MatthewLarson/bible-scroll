@@ -25,7 +25,7 @@ function pages(d){
   const out = [], add = (p, html) => out.push(Object.assign(p, {html}));
   const outside = b => b.t === 'X' ? '<p>A writing outside the 66 books of the Bible.</p>' : '';
   const bookLinks = d.books.map(b => [`/${b.id}`, b.name]), topicLinks = Object.keys(d.TOPICS).map(id => [`/topic/${id}`, d.TOPICS[id].title]).sort((a, b) => a[1].localeCompare(b[1]));
-  const sites = {library:list(bookLinks), topics:list(topicLinks), mission:para((d.PAGES.mission || {}).html),
+  const sites = {library:list(bookLinks), topics:list(topicLinks), mission:para((d.PAGES.mission || {}).html), privacy:para((d.PAGES.privacy || {}).html),
     timelines:list(Object.values(d.TIMELINES).map(T => [`/timeline/${T.id}`, T.title])),
     resources:list([['/topics', 'Topics'], ['/timelines', 'Timelines']]), releases:d.RELEASES.map(r => `<h2>${esc(r.date)}: ${r.title}</h2>${para(r.summary)}`).join(''),
     articles:list(Object.values(d.ARTICLES).map(a => [`/articles/${a.id}`, a.title]))};
