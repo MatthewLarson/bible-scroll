@@ -136,6 +136,8 @@ under a second per book. The full build also prints `skip <id>` for books with e
   `/publish`. The full build validates them (`--check` does not).
 - Visits are measured with Google Analytics through Tag Manager (`app/analytics.html`): only `--publish` builds carry it,
   and it runs only on codexcollection.com. Search data is in Google Search Console (domain property `codexcollection.com`).
+- `--publish` also writes `sitemap.xml` (every published book, chapter, topic, timeline and article) and `robots.txt`; a new
+  kind of page needs its addresses added there.
 - It regenerates `PROGRESS.md` from each book's progress.md on every run.
 - JSON reads are retried because parallel agents may be mid-write; that's expected, not a bug to remove.
 

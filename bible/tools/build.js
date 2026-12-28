@@ -653,6 +653,18 @@ const imgV = Object.fromEntries(fs.readdirSync(P('app/img')).map(f => [f, requir
 const page = (shell + '\n<script>\n' + read(P('tools/refs.js')) + '\n' + read(P('app/app.js')) + '\n</script>\n')
   .replace(/\bimg\/([\w.-]+)/g, (m, f) => imgV[f] ? `${m}?v=${imgV[f]}` : m);
 fs.writeFileSync(P(SITE, 'index.html'), page);
+/* sitemap.xml and robots.txt, for search engines: every page this publish holds (books, their chapters, topics, timelines,
+   articles). No <lastmod>: the build cannot know when each page last changed, and search engines ignore dates that are wrong */
+if(PUBLISH){ const HOME = 'https://codexcollection.com';
+  const urls = ['/', '/library', '/topics', '/resources', '/timelines', '/mission', '/releases',
+    ...(Object.keys(ARTICLES).length ? ['/articles'] : []), ...Object.keys(ARTICLES).map(id => `/articles/${id}`),
+    ...Object.keys(TIMELINES).map(id => `/timeline/${id}`),
+    ...CAT.books.filter(b => B[b.id]).flatMap(b => [`/${b.id}`, ...B[b.id].chapters.map(c => `/${b.id}/${c.n}`)]),
+    ...Object.keys(TOPICS).map(id => `/topic/${id}`)];
+  if(urls.length > 50000) err('sitemap.xml', `${urls.length} addresses; a sitemap may hold 50,000, so split it`);
+  fs.writeFileSync(P(SITE, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + urls.map(u => `<url><loc>${HOME}${encodeURI(u)}</loc></url>\n`).join('') + '</urlset>\n');
+  fs.writeFileSync(P(SITE, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${HOME}/sitemap.xml\n`); }
 /* PROGRESS.md is generated: each book's lane keeps its own content/books/<id>/progress.md ("Status: ..." then its log), so no shared file is ever edited by two writers */
 { const rows = CAT.books.map(b => [b.id, P('content/books', b.id, 'progress.md')]).filter(([, f]) => exists(f)).map(([id, f]) => {
     const t = read(f), st = (t.match(/^Status:\s*(.+)$/m) || [, '?'])[1].trim(), log = t.replace(/^Status:.*$/m, '').trim().split('\n')[0].slice(0, 160);

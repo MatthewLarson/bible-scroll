@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const DIR = path.resolve(__dirname, '..', process.argv[2] || 'site'), PORT = +(process.argv[3] || 8766);
 const TYPES = {'.html':'text/html; charset=utf-8', '.js':'text/javascript', '.json':'application/json', '.css':'text/css',
-  '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.txt':'text/plain'};
+  '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.txt':'text/plain', '.xml':'application/xml'};
 if(!fs.existsSync(path.join(DIR, 'index.html'))) { console.log(`no ${DIR}/index.html: build first (node tools/build.js)`); process.exit(1); }
 http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]), f = path.join(DIR, url);
