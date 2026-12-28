@@ -134,6 +134,8 @@ under a second per book. The full build also prints `skip <id>` for books with e
   `mission.md`, `content/articles/<id>.md` (Markdown under a `key: value` header; `status: draft` stays out of
   `public/`; `_template.md` shows the fields) and `content/releases/<date>.json`, written by `tools/release.js` at each
   `/publish`. The full build validates them (`--check` does not).
+- Visits are measured with Google Analytics through Tag Manager (`app/analytics.html`): only `--publish` builds carry it,
+  and it runs only on codexcollection.com. Search data is in Google Search Console (domain property `codexcollection.com`).
 - It regenerates `PROGRESS.md` from each book's progress.md on every run.
 - JSON reads are retried because parallel agents may be mid-write; that's expected, not a bug to remove.
 

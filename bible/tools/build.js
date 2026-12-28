@@ -641,7 +641,8 @@ for(const id in TIMELINES){ const from = P('content/timelines', id, 'tiles'), to
   (function prune(rel){ for(const f of fs.readdirSync(path.join(to, rel), {withFileTypes:true})){ const r = path.join(rel, f.name);
     if(!want.has(r)) fs.rmSync(path.join(to, r), {recursive:true, force:true}); else if(f.isDirectory()) prune(r); } })(''); }
 /* the page: shell + styles + reference parser + app */
-const shell = read(P('app/shell.html')).replace('/*BASE_CSS*/', () => read(P('app/base.css')));
+const shell = read(P('app/shell.html')).replace('/*BASE_CSS*/', () => read(P('app/base.css')))
+  .replace('<!--ANALYTICS-->', () => PUBLISH ? read(P('app/analytics.html')).trim() : '');   // only the public site is measured
 /* books/ and topics/ hold only what this build wrote, so a book left out leaves no stale file behind */
 ['books','topics','articles','pages','timelines'].forEach(d => fs.readdirSync(path.join(OUT, d)).forEach(f => { if(!WROTE.has(`${d}/${f}`)) fs.unlinkSync(path.join(OUT, d, f)); }));
 /* the logos and icons (made from images/Logos/ by tools/logos.py) are served from img/ */
