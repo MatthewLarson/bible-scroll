@@ -205,9 +205,16 @@ const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', {
 /* the pages under Resources light up Resources in the menu */
 const NAV_OF = {topics:'resources', timelines:'resources', timeline:'resources'};
 const markNav = page => document.querySelectorAll('#siteNav a').forEach(a => a.dataset.page === (NAV_OF[page] || page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-function sitePage(page, title){
+/* the page's own title, description and address (tools/head.js), kept in step as the reader moves */
+function setHead(p){
+  document.title = p.title;
+  const put = (sel, tag, at, k, v) => { let e = document.head.querySelector(sel); if(!e){ e = document.createElement(tag); e.setAttribute(...at); document.head.append(e); } e.setAttribute(k, v); };
+  put('link[rel=canonical]', 'link', ['rel', 'canonical'], 'href', p.url); put('meta[name=description]', 'meta', ['name', 'description'], 'content', p.desc);
+  [['title', p.title], ['description', p.desc], ['url', p.url]].forEach(([k, v]) => put(`meta[property="og:${k}"]`, 'meta', ['property', `og:${k}`], 'content', v));
+}
+function sitePage(page, title, head){
   setMode('lib'); CTX = null; document.body.dataset.page = page; $('leaf').className = 'leaf site';
-  document.title = title ? `${title} · Codex Collection` : 'Codex Collection: Read the words. Understand the world. Decide for yourself.';
+  setHead(head || HEAD.site(page)); if(title && !head) document.title = `${title} · Codex Collection`;
   where.textContent = SITE_PAGES[page]; markNav(page);
 }
 function pageDone(){ linkify($('leaf')); smartQuotes($('leaf')); $('article').scrollTop = 0; }
@@ -377,7 +384,7 @@ function tlScale(sc){ const lerp = (a, b, k) => a + (b - a) * k;
 async function openTimeline(r){
   const idx = await load('timelines/index.json');
   if(!idx.some(t => t.id === r.id)){ sitePage('timelines', 'Timeline not found'); $('leaf').innerHTML = `<header class="pagehead"><h1>Timeline not found</h1><p><a class="btn ghost" href="/timelines">All timelines</a></p></header>`; return; }
-  const T = await load(`timelines/${r.id}.json`); sitePage('timeline', T.title);
+  const T = await load(`timelines/${r.id}.json`); sitePage('timeline', T.title, HEAD.timeline(T));
   const S = tlScale(T.scale), cx = e => e.at[0] + e.at[2] / 2, order = T.entries.map((e, i) => i).sort((a, b) => cx(T.entries[a]) - cx(T.entries[b]));
   /* the eras follow one another, so whatever lies before the first or after the last goes with it */
   const eraOf = i => { const y = S.year(cx(T.entries[i])), j = T.eras.findIndex(e => y < e.to); return j < 0 ? T.eras.length - 1 : j; };
@@ -539,7 +546,7 @@ async function openArticles(){
 async function openArticle(r){
   const idx = await load('articles/index.json');
   if(!idx.some(a => a.id === r.id)){ sitePage('articles', 'Article not found'); $('leaf').innerHTML = `<header class="pagehead"><h1>Article not found</h1><p><a class="btn ghost" href="/articles">All articles</a></p></header>`; return; }
-  const a = await load(`articles/${r.id}.json`); sitePage('articles', a.title);
+  const a = await load(`articles/${r.id}.json`); sitePage('articles', a.title, HEAD.article(a));
   $('leaf').innerHTML = `<article class="post"><a class="back" href="/articles">← All articles</a>
     <header class="pagehead"><div class="cart study">Article${a.draft ? ' · draft' : ''}</div><h1>${a.title}</h1><p class="byline">${a.author ? esc(a.author) + ' · ' : ''}${fmtDate(a.date)}</p></header>
     <div class="prose">${a.html}</div>
@@ -592,11 +599,10 @@ const ED_NAMES = {N:'NA28', n:'NA27', S:'SBL', Y:'Tyndale House', W:'Westcott-Ho
 async function openBook(r){
   const meta = BYID[r.id];
   if(!B || B.id !== r.id){
-    setMode('book'); where.textContent = `Opening ${meta.name}…`; sheet.innerHTML = '';
+    setMode('book'); where.textContent = `Opening ${meta.name}…`; sheet.innerHTML = ''; $('leaf').innerHTML = '';
     const [data, atlas, base] = await Promise.all([meta.status !== 'text' ? load(`books/${r.id}.json`) : null,
       meta.atlas ? load(`atlas/${r.id}.json`).catch(() => null) : null, meta.atlas ? load('atlas/basemap.json').catch(() => null) : null]);
     B = {id:r.id, meta, data, atlas:atlas && base ? Object.assign(atlas, {base}) : null}; CTX = B; prepBook(B); buildPages(); layoutNow(); applyBookUI();
-    document.title = `${meta.name} · Codex Collection`;
   } else setMode('book');
   let target = r.page && IDX[r.page] !== undefined ? r.page : r.c ? (B.data ? (r.v != null ? `t${r.c}` : `c${r.c}`) : `t${r.c}`) : 'intro';
   if(IDX[target] === undefined) target = 'intro';
@@ -1036,6 +1042,7 @@ function sync(force){
   chapNav.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.go === a.id || (ch && x.dataset.ch == ch)));
   const on = chapNav.querySelector('button.on'); if(on) chapNav.scrollTo({left: on.offsetLeft - chapNav.clientWidth/2 + on.clientWidth/2});
   if(ch && ch !== topicFilter && ch !== allFor){ topicFilter = ch; allFor = null; renderTopicNav(); }
+  setHead(ch && B.data ? HEAD.chapter(B.meta, B.data.chapters[ch-1]) : HEAD.book(B.meta, B.data && B.data.book));
   if(!force) history.replaceState(null, '', placePath(a.id));
 }
 let raf = 0; track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => sync()); }, {passive:true});
@@ -1078,7 +1085,7 @@ async function openTopic(r){
   const T = (await load(`topics/${meta[5]}.json`))[r.id];
   const from = r.from ? r.from.split('/') : null, fb = from && BYID[from[0]] ? from[0] : null, fc = fb && from[1] ? +from[1] : null;
   const full = !fb || store.get('topic-full') === '1';
-  document.title = `${T.title} · Codex Collection`; where.textContent = T.title;
+  setHead(HEAD.topic(r.id, T.title, T.lead)); where.textContent = T.title;
   const here = fb ? `${BYID[fb].name}${fc ? ' ' + fc : ''}` : '';
   const chKey = fb && fc ? `${fb} ${fc}` : null;
   const rel = s => chKey && (s.ch||[]).includes(chKey) ? 2 : fb && (s.book === fb || (s.ch||[]).some(k => k.startsWith(fb + ' '))) ? 1 : 0;

@@ -88,7 +88,7 @@ Book ids are STEPBible three-letter codes (Gen Exo ... Rev). Judith is `Jdt` bec
 - `node tools/build.js`: full draft build into `site/` (prints `skip` for books with errors).
 - `node tools/build.js --publish`: build only reviewed books into `public/` (the real website).
 - `node tools/serve.js` (or `node tools/serve.js public 8777`): view the site at http://localhost:8766. Use this, not a
-  plain static server: addresses are real paths (/Gen/1/2, /topics), so every path must be answered with index.html.
+  plain static server: addresses are real paths (/Gen/1/2, /topics), so a path is answered with its own page file or else index.html.
 - `node tools/literal.js <id> <chapter>` or `<id> <c:v-v>`: the word-by-word literal line every verse starts from.
   For Akkadian books (Atrahasis): `python tools/akk-literal.py <id> <chapter>`.
 - `node tools/base-lines.js <id> <chapter> [key]`: the free English base, verse by verse, for a `world` book drafted from English.
@@ -125,7 +125,7 @@ under a second per book. The full build also prints `skip <id>` for books with e
   are `content/overlays/Rev-review-*.md`). The same test sets each book's "reviewed" or "in review" label on the site.
 - The build validates keys (sources, topics, works, TRADITIONS, note types), quote-matching against other books'
   Plain English Translation, and atlas data, then writes `site/data/` (per-book JSON, topic shards, reverse "cited by" index) and
-  `site/index.html` = `app/shell.html` + `base.css` inlined + `tools/refs.js` + `app/app.js` in one file. The
+  `site/index.html` = `app/shell.html`, with its styles + `base.css` as `app.css` and `tools/refs.js` + `tools/head.js` + `app/app.js` as `app.js`. The
   front end is a single page routed by real paths (`/Rut/3/9`, `/topic/<id>?from=Rut/3`, `/topics`, `/library`;
   `<base href="/">` keeps `data/` and `img/` working at any depth, and Render rewrites every other path to index.html); `refs.js` is shared by the
   build and the browser to parse references.
@@ -136,6 +136,8 @@ under a second per book. The full build also prints `skip <id>` for books with e
   `/publish`. The full build validates them (`--check` does not).
 - Visits are measured with Google Analytics through Tag Manager (`app/analytics.html`): only `--publish` builds carry it,
   and it runs only on codexcollection.com. Search data is in Google Search Console (domain property `codexcollection.com`).
+- `--publish` also gives every page its own HTML file (`tools/pages.js`: `Rut/3.html` answers /Rut/3) with its title,
+  description and readable text for search engines. Titles and descriptions come from `tools/head.js`, which the app uses too.
 - `--publish` also writes `sitemap.xml` (every published book, chapter, topic, timeline and article) and `robots.txt`; a new
   kind of page needs its addresses added there.
 - It regenerates `PROGRESS.md` from each book's progress.md on every run.

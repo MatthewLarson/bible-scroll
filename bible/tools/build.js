@@ -641,7 +641,8 @@ for(const id in TIMELINES){ const from = P('content/timelines', id, 'tiles'), to
   (function prune(rel){ for(const f of fs.readdirSync(path.join(to, rel), {withFileTypes:true})){ const r = path.join(rel, f.name);
     if(!want.has(r)) fs.rmSync(path.join(to, r), {recursive:true, force:true}); else if(f.isDirectory()) prune(r); } })(''); }
 /* the page: shell + styles + reference parser + app */
-const shell = read(P('app/shell.html')).replace('/*BASE_CSS*/', () => read(P('app/base.css')))
+let CSS = '';   // the shell's <style> goes out as app.css, so that thousands of pages do not each carry it
+const shell = read(P('app/shell.html')).replace(/<style>([\s\S]*?)<\/style>/, (m, css) => { CSS = css.replace('/*BASE_CSS*/', () => read(P('app/base.css'))); return '<link rel="stylesheet" href="app.css">\n<!--HEAD_END-->'; })
   .replace('<!--ANALYTICS-->', () => PUBLISH ? read(P('app/analytics.html')).trim() : '');   // only the public site is measured
 /* books/ and topics/ hold only what this build wrote, so a book left out leaves no stale file behind */
 ['books','topics','articles','pages','timelines'].forEach(d => fs.readdirSync(path.join(OUT, d)).forEach(f => { if(!WROTE.has(`${d}/${f}`)) fs.unlinkSync(path.join(OUT, d, f)); }));
@@ -650,17 +651,18 @@ fs.rmSync(P(SITE, 'img'), {recursive:true, force:true}); fs.cpSync(P('app/img'),
 /* cache busting: Cloudflare keeps images for hours whatever Render's no-cache says, so every img/<file> the page names
    carries ?v=<hash of the file>, and a changed image gets a new address (the page and data/ are never cached) */
 const imgV = Object.fromEntries(fs.readdirSync(P('app/img')).map(f => [f, require('crypto').createHash('sha1').update(fs.readFileSync(P('app/img', f))).digest('hex').slice(0, 8)]));
-const page = (shell + '\n<script>\n' + read(P('tools/refs.js')) + '\n' + read(P('app/app.js')) + '\n</script>\n')
-  .replace(/\bimg\/([\w.-]+)/g, (m, f) => imgV[f] ? `${m}?v=${imgV[f]}` : m);
+const withV = s => s.replace(/\bimg\/([\w.-]+)/g, (m, f) => imgV[f] ? `${m}?v=${imgV[f]}` : m);
+/* app.css and app.js are named with ?v=<hash> for the same reason */
+const asset = (f, s) => { s = withV(s); fs.writeFileSync(P(SITE, f), s); return `${f}?v=${require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 8)}`; };
+const cssV = asset('app.css', CSS), jsV = asset('app.js', ['tools/refs.js', 'tools/head.js', 'app/app.js'].map(f => read(P(f))).join('\n'));
+const page = withV(shell).replace('href="app.css"', `href="${cssV}"`) + `\n<script src="${jsV}"></script>\n`;
 fs.writeFileSync(P(SITE, 'index.html'), page);
-/* sitemap.xml and robots.txt, for search engines: every page this publish holds (books, their chapters, topics, timelines,
-   articles). No <lastmod>: the build cannot know when each page last changed, and search engines ignore dates that are wrong */
-if(PUBLISH){ const HOME = 'https://codexcollection.com';
-  const urls = ['/', '/library', '/topics', '/resources', '/timelines', '/mission', '/releases',
-    ...(Object.keys(ARTICLES).length ? ['/articles'] : []), ...Object.keys(ARTICLES).map(id => `/articles/${id}`),
-    ...Object.keys(TIMELINES).map(id => `/timeline/${id}`),
-    ...CAT.books.filter(b => B[b.id]).flatMap(b => [`/${b.id}`, ...B[b.id].chapters.map(c => `/${b.id}/${c.n}`)]),
-    ...Object.keys(TOPICS).map(id => `/topic/${id}`)];
+/* the public site has an HTML file for every page (tools/pages.js), and sitemap.xml lists them. No <lastmod>: the build cannot
+   know when each page last changed, and search engines ignore dates that are wrong */
+if(PUBLISH){ const HOME = 'https://codexcollection.com', {pages, writePages} = require('./pages.js');
+  const list = pages({books:CAT.books.filter(b => B[b.id]).map(b => Object.assign({}, b, {style:((B[b.id].book || {}).canon || {}).style})), B, TOPICS, TIMELINES, ARTICLES, PAGES, RELEASES});
+  writePages(P(SITE), page, list);
+  const urls = ['/', ...list.map(p => p.path).filter(u => u !== '/articles' || Object.keys(ARTICLES).length)];   // no articles yet: an empty page is not worth a search
   if(urls.length > 50000) err('sitemap.xml', `${urls.length} addresses; a sitemap may hold 50,000, so split it`);
   fs.writeFileSync(P(SITE, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + urls.map(u => `<url><loc>${HOME}${encodeURI(u)}</loc></url>\n`).join('') + '</urlset>\n');
